@@ -418,6 +418,11 @@ exists without reading the whole diff history.
   never signs out. Pull to refresh uses `GET /shifts/{id}` (COMPAT(#1724): 404/403 ⇒ cached shift, no
   error). The detail fields are display-only cache fields on `CachedShift` (the team as one encoded field)
   and never count as a change for the Watch. The Watch is unchanged.
+- **Shifts and news without the `api` privilege** (2026-12-28, ADR 0016): when `/users/self/shifts` or `/news` answers 403, the sync
+  reads `/shifts-json-export` or `/atom` (news and meetings separately) and caches the result like API data. The function is
+  recorded as `.limited` ("Available with less detail"), the shift team and the sign-out deadline as not allowed. Works for every
+  sync path including the Watch, because it sits below `ShiftSyncService`/`NewsSyncService`.
+  "Test Connection" (setup and instance page, iPhone and Watch) shows "Fallback in use: …" (`APIClient.connectionSummary`, `ExportUse`).
 - **One editable instance page** (2026-10-16): the page of an instance (Settings › Instances › [instance]; same on the Watch) is the
   only place to edit it — name, server URL and API key are fields on the page (the key blank means "keep the saved key"),
   followed by Test Connection (optional), status and color, Features, Last Synced and Remove Instance. The former "Edit Instance"

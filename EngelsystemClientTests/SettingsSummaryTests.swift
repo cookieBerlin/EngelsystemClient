@@ -17,13 +17,14 @@ struct FeaturePresentationTests {
             FeatureStatus(state: state, evidence: .privileges, privilege: privilege, checkedAt: nil)
         }
         #expect(FeaturePresentation.statusText(status(.available)) == "Available")
+        #expect(FeaturePresentation.statusText(status(.limited)) == "Available with less detail (from the server's export)")
         #expect(FeaturePresentation.statusText(status(.notAllowed, privilege: "news"))
             == "Not allowed for this account (needs “news”)")
         #expect(FeaturePresentation.statusText(status(.notAllowed)) == "Not allowed for this account")
         #expect(FeaturePresentation.statusText(status(.notOffered)) == "Not offered by this server")
         #expect(FeaturePresentation.statusText(status(.unknown)) == "Not checked yet")
-        #expect(Set([FeatureState.available, .notAllowed, .notOffered, .unknown]
-            .map { FeaturePresentation.systemImage(status($0)) }).count == 4)
+        #expect(Set([FeatureState.available, .limited, .notAllowed, .notOffered, .unknown]
+            .map { FeaturePresentation.systemImage(status($0)) }).count == 5)
     }
 
     @Test func summaryAndCheckedTexts() {

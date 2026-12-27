@@ -8,7 +8,7 @@ public enum FeatureListLayout {
         states.contains { $0 != .available }
     }
 
-    /// Problems first (not allowed, not offered, not checked yet), then the available ones; the given
+    /// Problems first (not allowed, not offered, not checked yet, limited), then the available ones; the given
     /// order is kept within each group.
     public static func ordered(_ features: [ServerFeature], state: (ServerFeature) -> FeatureState) -> [ServerFeature] {
         func rank(_ state: FeatureState) -> Int {
@@ -16,7 +16,8 @@ public enum FeatureListLayout {
             case .notAllowed: return 0
             case .notOffered: return 1
             case .unknown: return 2
-            case .available: return 3
+            case .limited: return 3
+            case .available: return 4
             }
         }
         return features.enumerated()

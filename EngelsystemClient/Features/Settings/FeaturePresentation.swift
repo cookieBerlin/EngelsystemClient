@@ -6,6 +6,7 @@ enum FeaturePresentation {
     static func statusText(_ status: FeatureStatus) -> String {
         switch status.state {
         case .available: return "Available"
+        case .limited: return "Available with less detail (from the server's export)"
         case .notAllowed:
             if let privilege = status.privilege { return "Not allowed for this account (needs “\(privilege)”)" }
             return "Not allowed for this account"
@@ -17,6 +18,7 @@ enum FeaturePresentation {
     static func systemImage(_ status: FeatureStatus) -> String {
         switch status.state {
         case .available: return "checkmark.circle.fill"
+        case .limited: return "checkmark.circle"
         case .notAllowed: return "lock.circle"
         case .notOffered: return "minus.circle"
         case .unknown: return "questionmark.circle"

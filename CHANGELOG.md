@@ -7,6 +7,10 @@ versioning: [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Shifts and news now also work for accounts that may not use the server's API, which is the default for regular angels: the app then
+  reads Engelsystem's older exports. Shift reminders, the next shift on the Watch and news notifications work with them too. The team of a
+  shift, pinned news, the profile, locations and messages still need API access; the instance's Features list says "Available
+  with less detail", and **Test Connection** tells when this fallback is in use.
 - Settings › Phone Numbers: **Microsoft Teams** can be chosen as the app that opens phone numbers (useful on a Mac where Teams
   handles `tel:` links anyway, or to call through Teams on the iPhone).
 

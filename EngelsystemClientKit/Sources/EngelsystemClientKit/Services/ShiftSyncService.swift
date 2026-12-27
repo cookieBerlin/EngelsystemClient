@@ -9,6 +9,8 @@ import SwiftData
 public struct ShiftSyncResult {
     public let shifts: [CachedShift]
     public let didChange: Bool
+    /// `.limited` when the shifts came from the export instead of the API (ADR 0016).
+    public var featureState: FeatureState = .available
 }
 
 /// Fetches the current user's shifts for an instance and upserts them into
@@ -27,9 +29,15 @@ public struct ShiftSyncService {
 
     @discardableResult
     public func sync(instance: Instance, credential: EventCredential, in modelContext: ModelContext) async throws -> ShiftSyncResult {
-        let shifts = try await apiClient.fetchShifts(credential)
-        capabilities.recordShiftFields(of: shifts, for: instance.id)
-        return try upsert(shifts, instanceID: instance.id, in: modelContext)
+        let fetched = try await apiClient.fetchShiftsOrExport(credential)
+        if fetched.isLimited {
+            capabilities.recordExportedShifts(for: instance.id)
+        } else {
+            capabilities.recordShiftFields(of: fetched.items, for: instance.id)
+        }
+        var result = try upsert(fetched.items, instanceID: instance.id, in: modelContext)
+        result.featureState = fetched.featureState
+        return result
     }
 
     /// Refreshes one shift via `GET /shifts/{id}` and updates its cached row in place.

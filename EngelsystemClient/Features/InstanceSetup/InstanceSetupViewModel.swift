@@ -66,7 +66,7 @@ final class InstanceSetupViewModel {
             if address.hasPrefix(DemoScenario.scheme) {
                 featureSummary = ServerCapabilities.demoSummaryText(newsOnly: DemoScenario.isNewsOnly(address: address))
             } else {
-                featureSummary = ServerCapabilities.featureSummary(privileges: await apiClient.ownPrivileges(credential))
+                featureSummary = await apiClient.connectionSummary(credential)
             }
             connectionTested = true
         } catch {

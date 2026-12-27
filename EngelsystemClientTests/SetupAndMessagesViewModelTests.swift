@@ -207,6 +207,35 @@ extension StubbedNetworkTests {
             #expect(viewModel.featureSummary == capabilities.summaryText(for: instance.id))
         }
 
+        /// ADR 0016: the test says that the export is used, on the setup page and on the instance page.
+        @Test @MainActor func theConnectionTestTellsThatTheFallbackIsUsed() async throws {
+            let key = "export-\(UUID().uuidString)"
+            try LocalKeychainStore().save(apiKey: "k", for: key)
+            defer { try? LocalKeychainStore().deleteAPIKey(for: key) }
+            try StubURLProtocol.routeDemoInfo("GET /api/v0-beta/info")
+            for path in ["users/self", "users/self/shifts", "news"] {
+                StubURLProtocol.route("GET /api/v0-beta/\(path)", status: 403)
+            }
+            StubURLProtocol.route("GET /shifts-json-export", body: Data("[]".utf8))
+            StubURLProtocol.route("GET /atom", body: Data("<feed/>".utf8))
+
+            let setup = InstanceSetupViewModel()
+            setup.baseURL = "https://stub.test"
+            setup.apiKey = "k"
+            await setup.testConnection()
+            #expect(setup.connectionTested)
+            #expect(setup.featureSummary?.contains("Fallback in use: Shifts and news") == true)
+
+            let instance = Instance(name: "I", baseURL: "https://stub.test", apiKeyKeychainRef: key)
+            let capabilities = ServerCapabilities(defaults: UserDefaults(suiteName: "export-\(UUID().uuidString)")!)
+            let viewModel = EditInstanceViewModel(instance: instance, capabilities: capabilities)
+            await viewModel.testConnection(for: instance)
+            #expect(viewModel.connectionTested)
+            #expect(viewModel.featureSummary == setup.featureSummary)
+            #expect(capabilities.status(.shifts, for: instance.id).state == .limited)
+            #expect(capabilities.status(.news, for: instance.id).state == .limited)
+        }
+
         @Test @MainActor func editingCanTestOnlyWithAServerURLAndNotWhileTesting() {
             let instance = Instance(name: "I", baseURL: "https://stub.test", apiKeyKeychainRef: "r")
             let viewModel = EditInstanceViewModel(instance: instance)

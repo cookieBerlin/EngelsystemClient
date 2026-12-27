@@ -163,6 +163,11 @@ also stated in [`CLAUDE.md`](../CLAUDE.md).
   second instance behind) and waits for the first sync. The open color menu is shot without waiting for an element (system menus
   may not be in the accessibility tree); not captured: the Watch's instance page.
 
+## Exports without the `api` privilege (ADR 0016)
+
+`ExportFeedTests` covers the fallback with bodies in upstream's shape: 403 leads to the export, a refused or missing export keeps the
+403, real failures stay errors. `StubURLProtocol.route` accepts a query in its key (`GET /atom?meetings=1`) and a content type.
+
 ## Compatibility matrix (ADR 0015)
 
 The app has to work against upstream Engelsystem `main` today, against each of the open PRs (#1709 – #1726) and against all

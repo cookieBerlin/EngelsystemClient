@@ -14,6 +14,7 @@ public final class StubURLProtocol: URLProtocol, @unchecked Sendable {
         public var status: Int
         public var body: Data
         public var delay: TimeInterval = 0
+        public var contentType = "application/json"
     }
 
     public nonisolated(unsafe) static var routes: [String: Response] = [:]
@@ -26,9 +27,13 @@ public final class StubURLProtocol: URLProtocol, @unchecked Sendable {
         requests = []
     }
 
-    public static func route(_ key: String, status: Int = 200, body: Data = Data("{}".utf8), delay: TimeInterval = 0) {
+    /// `key` is "GET /path"; with a query ("GET /path?a=1") it applies to exactly that query.
+    public static func route(
+        _ key: String, status: Int = 200, body: Data = Data("{}".utf8), delay: TimeInterval = 0,
+        contentType: String = "application/json"
+    ) {
         lock.lock(); defer { lock.unlock() }
-        routes[key] = Response(status: status, body: body, delay: delay)
+        routes[key] = Response(status: status, body: body, delay: delay, contentType: contentType)
     }
 
     public static func route<T: Encodable>(_ key: String, status: Int = 200, data value: T) throws {
@@ -53,7 +58,7 @@ public final class StubURLProtocol: URLProtocol, @unchecked Sendable {
         Self.lock.lock()
         Self.requests.append(request)
         let key = "\(request.httpMethod ?? "GET") \(request.url?.path ?? "")"
-        let response = Self.routes[key]
+        let response = Self.routes["\(key)?\(request.url?.query ?? "")"] ?? Self.routes[key]
         Self.lock.unlock()
 
         if let delay = response?.delay, delay > 0 { Thread.sleep(forTimeInterval: delay) }
@@ -61,7 +66,7 @@ public final class StubURLProtocol: URLProtocol, @unchecked Sendable {
         let body = response?.body ?? Data(#"{"message":"Not implemented"}"#.utf8)
         let http = HTTPURLResponse(
             url: request.url!, statusCode: status, httpVersion: "HTTP/1.1",
-            headerFields: ["Content-Type": "application/json"]
+            headerFields: ["Content-Type": response?.contentType ?? "application/json"]
         )!
         client?.urlProtocol(self, didReceive: http, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: body)

@@ -49,6 +49,12 @@ extension StubbedNetworkTests {
             #expect(viewModel.errorMessage == nil)
             #expect(capabilities.status(.shifts, for: instance.id).state == .notAllowed)
 
+            // ADR 0016: the export takes over where the account may read it.
+            StubURLProtocol.route("GET /shifts-json-export", body: Data("[]".utf8))
+            await viewModel.refresh(instances: [instance], in: context, handleNotifications: false)
+            #expect(viewModel.errorMessage == nil)
+            #expect(capabilities.status(.shifts, for: instance.id).state == .limited)
+
             StubURLProtocol.route("GET \(prefix)/users/self/shifts", status: 500)
             await viewModel.refresh(instances: [instance], in: context, handleNotifications: false)
             #expect(viewModel.errorMessage != nil)
@@ -70,6 +76,12 @@ extension StubbedNetworkTests {
             await viewModel.refresh(instances: [instance], in: context)
             #expect(viewModel.errorMessage == nil)
             #expect(capabilities.status(.news, for: instance.id).state == .notAllowed)
+
+            // ADR 0016: the Atom feed takes over where the account may read it.
+            StubURLProtocol.route("GET /atom", body: Data("<feed/>".utf8))
+            await viewModel.refresh(instances: [instance], in: context)
+            #expect(viewModel.errorMessage == nil)
+            #expect(capabilities.status(.news, for: instance.id).state == .limited)
 
             StubURLProtocol.route("GET \(prefix)/news", status: 500)
             await viewModel.refresh(instances: [instance], in: context)

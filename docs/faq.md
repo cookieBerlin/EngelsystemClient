@@ -56,6 +56,11 @@ something is missing. Missing areas are hidden quietly — the app does not show
 access concept ([#1709](https://github.com/engelsystem/engelsystem/pull/1709)) also shows a short summary such as “5 of 8
 features available”.
 
+### Why does a shift not show its team, or news no pinned mark?
+
+Your account may not use the server's API, which is normal for regular angels today. The app then reads an older export with less
+detail; the Features list says “Available with less detail”. With API access the app shows everything after the next sync.
+
 ### Why do I not see "Messages"?
 
 Messages need a server that offers the private-message interface, which is the still open Engelsystem change

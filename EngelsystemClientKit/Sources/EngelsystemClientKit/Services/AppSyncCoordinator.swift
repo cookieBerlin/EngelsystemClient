@@ -156,7 +156,7 @@ public struct AppSyncCoordinator {
                     let result = try await shiftSyncService.sync(instance: instance, credential: credential, in: modelContext)
                     state.allShifts.append(contentsOf: result.shifts)
                     DebugLog.log("AppSyncCoordinator: synced \(result.shifts.count) shift(s) for '\(instance.name)'")
-                    capabilities.record(.shifts, state: .available, evidence: .probe, for: instance.id)
+                    capabilities.record(.shifts, state: result.featureState, evidence: .probe, for: instance.id)
                     // 2026-09-23, "keep the Watch fresh" feature: bump the CloudKit-synced
                     // signal only on a genuine change, not on every routine sync — see
                     // Instance.shiftsChangedAt and WatchConnectivityBridge. Safe to call
@@ -186,7 +186,7 @@ public struct AppSyncCoordinator {
                         let result = try await newsSyncService.sync(instance: instance, credential: credential, in: modelContext)
                         state.newNews.append(contentsOf: result.insertedItems.map { (item: $0, instanceName: instance.name) })
                         DebugLog.log("AppSyncCoordinator: synced \(result.items.count) news item(s), \(result.insertedItems.count) new, for '\(instance.name)'")
-                        capabilities.record(.news, state: .available, evidence: .probe, for: instance.id)
+                        capabilities.record(.news, state: result.featureState, evidence: .probe, for: instance.id)
                     } catch {
                         if !(error is CancellationError) {
                             if !capabilities.record(.news, afterError: error, for: instance.id) {

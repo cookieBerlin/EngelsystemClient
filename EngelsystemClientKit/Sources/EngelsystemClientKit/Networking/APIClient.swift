@@ -419,6 +419,73 @@ public final class APIClient {
         let message: String
     }
 
+    // MARK: - Exports for accounts without the `api` privilege (ADR 0016)
+
+    /// The own shifts from the API or, when the account may not use it (403), from
+    /// `/shifts-json-export`, which has its own privilege that every angel holds by default.
+    public func fetchShiftsOrExport(_ credential: EventCredential) async throws -> FetchedList<Shift> {
+        try await withExportFallback({ try await self.fetchShifts(credential) }, export: {
+            try ExportedShift.shifts(from: try await self.fetchExport("/shifts-json-export", credential))
+        })
+    }
+
+    /// The news from the API or, when the account may not use it (403), from the `/atom` feed. Meetings
+    /// are asked for separately because the feed marks them only in the (translated) title.
+    public func fetchNewsOrFeed(_ credential: EventCredential) async throws -> FetchedList<News> {
+        try await withExportFallback({ try await self.fetchNews(credential) }, export: {
+            let posts = try NewsFeedParser.news(
+                from: try await self.fetchExport("/atom?meetings=0", credential), areMeetings: false)
+            let meetings = try NewsFeedParser.news(
+                from: try await self.fetchExport("/atom?meetings=1", credential), areMeetings: true)
+            return posts + meetings
+        })
+    }
+
+    /// Finds out for "Test Connection" which lists come from an export. A list that cannot be read at all
+    /// counts as "no export": the test itself only judges the connection.
+    public func exportUse(_ credential: EventCredential) async -> ExportUse {
+        let shifts = try? await fetchShiftsOrExport(credential)
+        let news = try? await fetchNewsOrFeed(credential)
+        return ExportUse(shifts: shifts?.isLimited == true, news: news?.isLimited == true)
+    }
+
+    /// The line under a successful "Test Connection": the features summary when the server tells the
+    /// account's privileges, otherwise whether the fallback is in use, otherwise nothing.
+    public func connectionSummary(_ credential: EventCredential) async -> String? {
+        if let summary = ServerCapabilities.featureSummary(privileges: await ownPrivileges(credential)) { return summary }
+        return await exportUse(credential).notice
+    }
+
+    /// Only a 403 leads to the export. An export the account may not read either, or that the server does
+    /// not have, leaves the API's 403 as the answer; any other failure is a real error.
+    private func withExportFallback<T>(
+        _ operation: () async throws -> [T], export: () async throws -> [T]
+    ) async throws -> FetchedList<T> {
+        do {
+            return FetchedList(items: try await operation(), isLimited: false)
+        } catch APIError.forbidden {
+            do {
+                return FetchedList(items: try await export(), isLimited: true)
+            } catch APIError.notFound {
+                throw APIError.forbidden
+            }
+        }
+    }
+
+    /// The exports live next to the API at the server's root and accept the same key header.
+    private func fetchExport(_ path: String, _ credential: EventCredential) async throws -> Data {
+        let root = credential.baseURL.replacingOccurrences(of: Instance.apiPath, with: "", options: [.anchored, .backwards])
+        return try await withCredential("GET \(path)", credential) {
+            let builder: RequestBuilder<Data>.Type = EngelsystemAPIAPI.requestBuilderFactory.getBuilder()
+            let response = try await builder.init(
+                method: "GET", URLString: root + path, parameters: nil, requiresAuthentication: true
+            ).execute()
+            // A web page (for example the login after a redirect) is not an export.
+            if response.header["Content-Type"]?.contains("html") == true { throw APIError.forbidden }
+            return response.body
+        }
+    }
+
     /// For endpoints where, per project spec, missing data is treated as an empty
     /// list instead of an error (404 → empty list). Also logs the resulting item
     /// count on success — 2026-09-23, user-requested "check the data flow for

@@ -47,7 +47,7 @@ final class NewsViewModel {
                 let credential = try credentialResolver.credential(for: instance)
                 let result = try await syncService.sync(instance: instance, credential: credential, in: modelContext)
                 DebugLog.log("[NewsViewModel] synced \(result.items.count) news item(s) from \(credential.baseURL)")
-                capabilities.record(.news, state: .available, evidence: .probe, for: instance.id)
+                capabilities.record(.news, state: result.featureState, evidence: .probe, for: instance.id)
             } catch {
                 DebugLog.log("[NewsViewModel] refresh failed for '\(instance.name)': \(error)", level: .error)
                 guard !SyncErrorMapper.isCancellation(error) else { continue }

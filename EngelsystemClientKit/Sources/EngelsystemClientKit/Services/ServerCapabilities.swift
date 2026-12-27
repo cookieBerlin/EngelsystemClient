@@ -69,6 +69,8 @@ public enum ServerFeature: String, CaseIterable, Sendable {
 /// What is known about a function on one instance.
 public enum FeatureState: String, Codable, Sendable {
     case available
+    /// The API is not allowed (403), but one of the server's older exports is: usable with less detail (ADR 0016).
+    case limited
     /// The server knows the function, the account may not use it (403, or the privilege is missing).
     case notAllowed
     /// The server does not have the function (404, or the field is missing): an older Engelsystem.
@@ -146,9 +148,11 @@ public final class ServerCapabilities {
         ![FeatureState.notAllowed, .notOffered].contains(status(feature, for: instanceID).state)
     }
 
-    /// How many functions are known to be available out of all of them ("5 of 13").
+    /// How many functions are known to be usable, fully or with less detail, out of all of them ("5 of 13").
     public func summary(for instanceID: UUID) -> (available: Int, total: Int) {
-        let available = ServerFeature.listed.filter { status($0, for: instanceID).state == .available }.count
+        let available = ServerFeature.listed.filter {
+            [.available, .limited].contains(status($0, for: instanceID).state)
+        }.count
         return (available, ServerFeature.listed.count)
     }
 
@@ -165,6 +169,24 @@ public final class ServerCapabilities {
     public func recordShiftFields(of shifts: [Shift], for instanceID: UUID) {
         for (feature, supported) in Self.shiftFeaturesSupported(by: shifts) {
             record(feature, state: supported ? .available : .notOffered, evidence: .field, for: instanceID)
+        }
+    }
+
+    /// Records what "Test Connection" found out about the exports; a list that did not need one is left alone.
+    public func recordExportUse(_ use: ExportUse, for instanceID: UUID) {
+        if use.shifts {
+            record(.shifts, state: .limited, evidence: .probe, for: instanceID)
+            recordExportedShifts(for: instanceID)
+        }
+        if use.news { record(.news, state: .limited, evidence: .probe, for: instanceID) }
+    }
+
+    /// What a shift list from the export says: the shift type's description is part of it, the team and the
+    /// sign-out deadline are not and stay behind the refused API (ADR 0016).
+    func recordExportedShifts(for instanceID: UUID) {
+        record(.shiftTypeDescription, state: .available, evidence: .field, for: instanceID)
+        for feature in [ServerFeature.shiftTeam, .signOutDeadline] {
+            record(feature, state: .notAllowed, evidence: .forbidden, for: instanceID)
         }
     }
 
@@ -240,13 +262,13 @@ public final class ServerCapabilities {
     }
 
     /// "5 of 8 features available" — the one-line summary shown after "Test Connection".
-    public static func summaryText(available: Int, total: Int) -> String {
+    public nonisolated static func summaryText(available: Int, total: Int) -> String {
         "\(available) of \(total) features available"
     }
 
     /// The summary for the account's `privileges` (`GET /users/self`, PR #1709); nil when the
     /// server does not tell (an older Engelsystem) — nothing is claimed then.
-    public static func featureSummary(privileges: [String]?) -> String? {
+    public nonisolated static func featureSummary(privileges: [String]?) -> String? {
         guard let privileges else { return nil }
         let available = ServerFeature.listed.filter { feature in
             guard let required = feature.requiredPrivilege else { return true }

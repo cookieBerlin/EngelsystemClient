@@ -10,6 +10,8 @@ import SwiftData
 public struct NewsSyncResult {
     public let items: [CachedNews]
     public let insertedItems: [CachedNews]
+    /// `.limited` when the news came from the Atom feed instead of the API (ADR 0016).
+    public var featureState: FeatureState = .available
 }
 
 /// Fetches news for an instance and upserts them into `CachedNews`. See
@@ -26,11 +28,14 @@ public struct NewsSyncService {
 
     @discardableResult
     public func sync(instance: Instance, credential: EventCredential, in modelContext: ModelContext) async throws -> NewsSyncResult {
-        let news = try await apiClient.fetchNews(credential)
-        if let supported = ServerCapabilities.newsCommentsSupported(by: news) {
+        let fetched = try await apiClient.fetchNewsOrFeed(credential)
+        // The feed never carries comment counts, so it says nothing about the server's support for them.
+        if !fetched.isLimited, let supported = ServerCapabilities.newsCommentsSupported(by: fetched.items) {
             capabilities.record(.newsComments, state: supported ? .available : .notOffered, evidence: .field, for: instance.id)
         }
-        return try upsert(news, instanceID: instance.id, in: modelContext)
+        var result = try upsert(fetched.items, instanceID: instance.id, in: modelContext)
+        result.featureState = fetched.featureState
+        return result
     }
 
     private func upsert(_ newsItems: [News], instanceID: UUID, in modelContext: ModelContext) throws -> NewsSyncResult {

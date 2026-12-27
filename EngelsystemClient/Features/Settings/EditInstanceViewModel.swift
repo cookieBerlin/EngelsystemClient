@@ -19,7 +19,8 @@ final class EditInstanceViewModel {
     }
     var isTesting = false
     var errorMessage: String?
-    /// "5 of 8 features available" after a successful `testConnection`; nil otherwise. Never an error.
+    /// "5 of 8 features available", or that the fallback is in use (ADR 0016), after a successful `testConnection`;
+    /// nil otherwise. Never an error.
     var featureSummary: String?
 
     /// Only drives the "Test Connection" row (progress / checkmark / label); reset whenever the address or key
@@ -99,10 +100,18 @@ final class EditInstanceViewModel {
             _ = try await apiClient.fetchInfo(credential)
             let privileges = await apiClient.ownPrivileges(credential)
             featureSummary = ServerCapabilities.featureSummary(privileges: privileges)
+            // No privileges from a real server: tell whether shifts and news need the export (ADR 0016).
+            var exportUse: ExportUse?
+            if privileges == nil, requiresAPIKey {
+                let use = await apiClient.exportUse(credential)
+                exportUse = use
+                featureSummary = use.notice
+            }
             // The same findings feed the instance's Features list, as long as it is still the same server,
             // and then the summary reads that list — so both always say the same.
             if credential.baseURL == Instance.apiBasePath(for: instance.normalizedBaseURL) {
                 if let privileges { capabilities.applyPrivileges(privileges, for: instance.id) }
+                if let exportUse { capabilities.recordExportUse(exportUse, for: instance.id) }
                 if let shifts = try? await apiClient.fetchShifts(credential) {
                     capabilities.recordShiftFields(of: shifts, for: instance.id)
                 }

@@ -56,7 +56,7 @@ final class ShiftsViewModel {
                 let credential = try credentialResolver.credential(for: instance)
                 let result = try await syncService.sync(instance: instance, credential: credential, in: modelContext)
                 DebugLog.log("[ShiftsViewModel] synced \(result.shifts.count) shift(s) from \(credential.baseURL)")
-                capabilities.record(.shifts, state: .available, evidence: .probe, for: instance.id)
+                capabilities.record(.shifts, state: result.featureState, evidence: .probe, for: instance.id)
                 allShifts.append(contentsOf: result.shifts)
                 // 2026-09-23, "keep the Watch fresh" feature — this pull-to-refresh path
                 // bypasses AppSyncCoordinator, so it needs the same signal-bump here too.

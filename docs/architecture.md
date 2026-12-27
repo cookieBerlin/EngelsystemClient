@@ -819,7 +819,9 @@ SwiftData models (persistence + CloudKit sync)
 ```
 
 Error handling centralized in `APIClient`: 401 → back to Instance Setup,
-403 → show "No API access (group `API`/`Bureaucrat` required)",
+403 → for shifts and news read the older export instead (`fetchShiftsOrExport`,
+`fetchNewsOrFeed` in `APIClient`, parsers in `ExportFeeds.swift`, ADR 0016);
+otherwise hide the function and record it for the Features list (ADR 0015),
 404 → show empty list instead of an error. "Back to Instance Setup" is
 realized as "back to Settings" (`MainView.goToSettings`, triggered by
 each feature view model's `isUnauthorized` flag) now that Settings/

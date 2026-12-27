@@ -77,8 +77,11 @@ public extension Instance {
         baseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
     }
 
+    /// Where the API lives below the server's address.
+    static let apiPath = "/api/v0-beta"
+
     static func apiBasePath(for baseURL: String) -> String {
-        "\(normalizedBaseURL(baseURL))/api/v0-beta"
+        normalizedBaseURL(baseURL) + apiPath
     }
 
     var normalizedBaseURL: String { Instance.normalizedBaseURL(baseURL) }

@@ -267,9 +267,11 @@ Its **Settings** are a list of pages like the iPhone's.
 
 Not every Engelsystem server and not every account can use everything. The app finds out for each instance and keeps a **Features
 list**: **Settings → Instances →** the instance → **Features**. Every row is one function (Shifts, News, News comments, Locations,
-Location details, Messages, Work logs, Angel types, and the extra details of shifts) with one of three states:
+Location details, Messages, Work logs, Angel types, and the extra details of shifts) with one of these states:
 
 - **Available** — the server offers it and your account may use it.
+- **Available with less detail** — your account may not use the server's API, so the app reads an older export of the server
+  (see [Server compatibility](#server-compatibility)).
 - **Not allowed for your account** — the server offers it but your account lacks a privilege; the row names the privilege when the
   server tells (for example `locations.view`). Ask the people who run your instance, or see [Server compatibility](#server-compatibility).
 - **Not offered by the server** — the server does not have the function (yet).
@@ -304,6 +306,12 @@ simply hides what is missing:
 {: .table}
 
 “Planned feature” means the app does not use these changes yet; the row says what they will make possible.
+
+**Shifts and news without API access.** If your account may not use the server's API (the normal case for regular angels today), the app
+reads two older exports of the server instead, with the same API key. You see your shifts with times, location, shift type and
+descriptions, get reminders, and see the latest news (by default 10 news and 10 meetings). The team of a shift, pinned news,
+Locations and Profile still need API access. The default group “Angel” may use the exports (privileges `shifts_json_export` and
+`atom`). The app chooses by itself at every sync; **Test Connection** tells you when this fallback is in use.
 
 **Which privileges does my account need?** With the new access concept an account without the `api` privilege can read what
 the website shows it: `news` for News, `locations.view` for Locations, `user_shifts` for shift types and shifts,
