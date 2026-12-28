@@ -51,6 +51,10 @@ before the user applied the fix directly to their own test server.
   container and Keychain Sharing group are real and provisioned for both
   targets now.
 
+- **Outdated since 2026-12-28 (kept for the lesson): the Watch UI test below runs fine on this Mac now.** With Xcode
+  27.3 and watchOS 27.2 `testDemoModeShowsNextShift` passed in about a minute, three out of three times each on a stock
+  and on a slim simulator (ADR 0017), always from a fresh install. Run it as usual.
+
 - **Root-caused, 2026-09-16: `EngelsystemClient_Watch_App_Watch_AppUITests
   .testDemoModeShowsNextShift` is not CloudKit-related at all — it's an
   Xcode 27.0 / watchOS 27.0 Simulator performance ceiling on this specific

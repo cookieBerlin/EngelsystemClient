@@ -44,4 +44,5 @@ point at it, so the history of *why things changed* stays readable.
 | [0014](0014-embedded-map-web-view.md) | Optional embedded map view for location map links | Accepted |
 | [0015](0015-per-feature-server-compatibility-and-instance-feature-list.md) | Per-feature server compatibility and a feature list per instance | Proposed |
 | [0016](0016-exports-as-fallback-without-api-privilege.md) | Older exports as a fallback for accounts without the `api` privilege | Accepted |
+| [0017](0017-slim-simulators-for-local-tests.md) | Slim simulators (simslim) as the default for local test runs | Accepted |
 | [0013](0013-temporary-device-local-server-capabilities.md) | Temporary, device-local server capabilities for features of unmerged Engelsystem PRs | Accepted (temporary) |

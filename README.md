@@ -50,6 +50,8 @@ xcodebuild test -scheme EngelsystemClient \
   -only-testing:EngelsystemClientUITests
 ```
 
+Optional: test simulators that need less memory, see [docs/testing.md](docs/testing.md).
+
 ## Documentation
 
 | Document | Content |

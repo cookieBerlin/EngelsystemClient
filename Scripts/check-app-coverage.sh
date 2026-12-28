@@ -4,20 +4,26 @@
 # Usage: Scripts/check-app-coverage.sh [extra xcodebuild args]
 #   Watch app: SCHEME="EngelsystemClient Watch App" TARGET="EngelsystemClient Watch App.app" \
 #              TEST_TARGET="EngelsystemClient Watch AppTests" DESTINATION="platform=watchOS Simulator,name=Apple Watch Series 12 (46mm)" Scripts/check-app-coverage.sh
-# Env:   COVERAGE_THRESHOLD (default 1.0), SIMULATOR (default "iPhone 17"),
+# Env:   COVERAGE_THRESHOLD (default 1.0), SIMULATOR (an iOS simulator name),
 #        TARGET (default "EngelsystemClient.app"; use "EngelsystemClient Watch App.app" etc.),
 #        SCHEME (default "EngelsystemClient"), TEST_TARGET (default "EngelsystemClientTests"),
-#        DESTINATION (default: the iOS simulator named by SIMULATOR)
+#        DESTINATION (default: SIMULATOR if set, else the slim simulator, see Scripts/test-simulator.sh),
+#        STOCK_SIMULATORS=1 (use the stock simulator instead)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 EXCLUSIONS_FILE="$ROOT/Scripts/coverage-exclusions.txt"
 THRESHOLD="${COVERAGE_THRESHOLD:-1.0}"
-SIMULATOR="${SIMULATOR:-iPhone 17}"
 TARGET="${TARGET:-EngelsystemClient.app}"
 SCHEME="${SCHEME:-EngelsystemClient}"
 TEST_TARGET="${TEST_TARGET:-EngelsystemClientTests}"
-DESTINATION="${DESTINATION:-platform=iOS Simulator,name=$SIMULATOR}"
+if [[ -z "${DESTINATION:-}" ]]; then
+  if [[ -n "${SIMULATOR:-}" ]]; then
+    DESTINATION="platform=iOS Simulator,name=$SIMULATOR"
+  else
+    DESTINATION="$("$ROOT/Scripts/test-simulator.sh" ios)"
+  fi
+fi
 RESULT="$(mktemp -d)/cov.xcresult"
 
 cd "$ROOT"

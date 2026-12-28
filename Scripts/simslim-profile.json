@@ -1,0 +1,5 @@
+{
+  "name": "engelsystem-tests",
+  "description": "Test simulators (ADR 0017): keeps the services behind CloudKit, push, widgets/complication and WatchConnectivity",
+  "except": ["icloud", "store", "widgets", "connectivity", "messaging"]
+}

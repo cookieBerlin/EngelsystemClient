@@ -41,6 +41,13 @@ also stated in [`CLAUDE.md`](../CLAUDE.md).
   (`InstanceMaintenance.swift`, shared with the Watch), the composer rules into
   `ConversationDetailViewModel`, the start-sync policy into `MainSyncStatus`. What
   remains in the view files is layout, bindings and one-line forwarding.
+- **Slim simulators are the default for local test runs** ([ADR 0017](adr/0017-slim-simulators-for-local-tests.md)):
+  `brew install mobai-app/tap/simslim`, then `Scripts/setup-slim-simulators.sh` once. The coverage scripts then use
+  `iPhone 17 (slim)` and `Apple Watch Series 12 46mm (slim)` and reapply `Scripts/simslim-profile.json` if it was lost
+  (e.g. after an erase). For other runs pass `-destination "$(Scripts/test-simulator.sh ios)"` (or `watch`).
+  `STOCK_SIMULATORS=1` uses the stock simulators: for the check before a release, and to repeat a failure that may come
+  from a disabled service. Screenshots always use stock simulators. Run one simulator at a time on this Mac, and do not
+  start `simslim watch` or its Homebrew service: it slims every simulator.
 - **Testing `APIClient`'s real network path** (2026-10-12): the generated
   client is redirected to canned responses via
   `EngelsystemAPIAPI.requestBuilderFactory` — see

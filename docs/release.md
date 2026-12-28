@@ -14,7 +14,8 @@ Run top to bottom for every build. Identifiers and metadata:
 1. Working tree clean, `main` up to date.
 2. `swift test` in `EngelsystemClientKit` green, plus a full Xcode build of
    the iOS app **and** the Watch app (`xcodebuild build -scheme …`) and the
-   app test targets.
+   app test targets. Run `STOCK_SIMULATORS=1 Scripts/check-all-coverage.sh` and the UI tests on stock simulators:
+   the slim ones used day to day can hide problems (ADR 0017).
 3. The build number is the commit count and needs no bump (see "Build number" in [`app-store.md`](app-store.md));
    bump `MARKETING_VERSION` for a new release (in the Xcode project). Commit first — the same commit cannot be
    uploaded twice.

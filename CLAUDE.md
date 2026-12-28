@@ -112,7 +112,9 @@ these steps.
 ```sh
 cd EngelsystemClientKit && swift test               # Kit unit tests (macOS)
 xcodebuild build -scheme EngelsystemClient -destination 'generic/platform=iOS Simulator'
-xcodebuild test -scheme EngelsystemClient -destination 'platform=iOS Simulator,name=<device>' -parallel-testing-enabled NO
+xcodebuild test -scheme EngelsystemClient -destination "$(Scripts/test-simulator.sh ios)" -parallel-testing-enabled NO
+Scripts/setup-slim-simulators.sh                     # create/repair the slim test simulators, the default for tests (ADR 0017)
+STOCK_SIMULATORS=1 Scripts/check-all-coverage.sh     # same gates on stock simulators (before a release)
 Scripts/check-all-coverage.sh                        # all three 100 % coverage gates (Kit, iOS app, Watch app)
 Scripts/check-coverage.sh                            # Kit tests + coverage gate only (fast)
 Scripts/generate-api.sh                              # regenerate DTOs from openapi.yml
