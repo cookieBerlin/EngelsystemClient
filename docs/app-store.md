@@ -124,6 +124,8 @@ both added via the `xcodeproj` Ruby gem, not by hand-editing
   `agvtool next-version` archive pre-action bumped it by hand-managed counting). The phase writes the number (and the
   short hash for Settings › About) into the built `Info.plist` of the app **and** of the extensions embedded in it —
   the complication has no phase of its own because its sandboxed build cannot read `.git` and sandboxing stays on there.
+  Both phases must keep the target's `Info.plist` as an input file: without it Xcode may write that file after the script
+  ran, and the app ends up with the fallback number (seen in rebuilds, fixed 2026-12-29).
   Every commit therefore has its own rising number, an archive of a tagged commit always has the same number in all
   bundles, and nothing is bumped or committed for an upload. `CURRENT_PROJECT_VERSION` in the project is only the
   fallback (no git history, e.g. a source archive) and for the test targets. A re-upload of the same commit is rejected
