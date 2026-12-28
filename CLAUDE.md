@@ -83,7 +83,8 @@ Write an ADR for decisions with real trade-offs; routine choices belong in
 Whenever a build is uploaded (TestFlight or App Store): the version commit also turns
 `[Unreleased]` in `CHANGELOG.md` into a dated `[<version>]` section, and the exact archived
 commit gets an annotated tag `v<version>` (`v<version>-<build>` for another build of the same
-version); the tag message contains that version's changelog section so GitHub displays it, and a GitHub Release with the same notes is created from the tag. Follow `docs/release.md`; remind the owner if a release is about to be skipped over
+version); the tag message contains that version's changelog section so GitHub displays it, and a GitHub Release with the same notes is created from the tag. Follow `docs/release.md`; upload with
+`Scripts/release-testflight.sh` and set its `CONFIRM_…` variables only after the owner approved exactly that step; remind the owner if a release is about to be skipped over
 these steps.
 
 ## Architecture rules
@@ -118,4 +119,5 @@ STOCK_SIMULATORS=1 Scripts/check-all-coverage.sh     # same gates on stock simul
 Scripts/check-all-coverage.sh                        # all three 100 % coverage gates (Kit, iOS app, Watch app)
 Scripts/check-coverage.sh                            # Kit tests + coverage gate only (fast)
 Scripts/generate-api.sh                              # regenerate DTOs from openapi.yml
+Scripts/release-testflight.sh --dry-run              # archive and check a release; without the option it uploads (ADR 0018)
 ```

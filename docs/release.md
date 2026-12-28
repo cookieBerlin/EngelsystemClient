@@ -30,18 +30,24 @@ Run top to bottom for every build. Identifiers and metadata:
 
 ## Archive and upload
 
-The signed-in Apple account lives in Xcode's GUI session: `xcodebuild -exportArchive`
-from a terminal fails with "No Accounts", so **distribute from the Xcode Organizer**
-(Window → Organizer → Archives → Distribute App → App Store Connect → Upload). A CLI
-archive is fine for validating that the project builds and embeds the Watch app and
-complication.
+`Scripts/release-testflight.sh` does it from the terminal with the Apple account signed in to Xcode
+([ADR 0018](adr/0018-testflight-upload-from-a-script.md)). Push the version commit first; nobody commits until it is done.
 
-1. Scheme `EngelsystemClient`, destination *Any iOS Device*.
-2. Product → Archive → Organizer → Distribute App → App Store Connect →
-   Upload. The Watch app and complication are embedded.
-3. Export compliance: only standard HTTPS/Keychain/CloudKit encryption →
-   exempt; `ITSAppUsesNonExemptEncryption = NO` is set in
-   `EngelsystemClient-Info.plist`, so no per-build question.
+1. Optional: `Scripts/release-testflight.sh --dry-run` archives without signing and checks the bundles; `--export-only` also
+   signs, but does not upload.
+2. `Scripts/release-testflight.sh` checks and archives, shows a summary (with a CloudKit reminder when a synced model
+   changed) and asks before the upload.
+3. It asks again before it pushes the tag and creates the GitHub Release (see "After release"). Declined or failed?
+   `Scripts/release-testflight.sh --publish` does only that part for the last upload.
+4. In App Store Connect: paste `build/testflight/what-to-test.txt` (taken from the draft text below) into *What to Test* and
+   assign the tester groups.
+
+If the script fails with an account error, sign in again under Xcode › Settings › Accounts. Fallback by hand: scheme
+`EngelsystemClient`, destination *Any iOS Device*, Product → Archive → Organizer → Distribute App → App Store Connect →
+Upload; the Watch app and complication are embedded.
+
+Export compliance: only standard HTTPS/Keychain/CloudKit encryption → exempt; `ITSAppUsesNonExemptEncryption = NO` is set in
+`EngelsystemClient-Info.plist`, so no per-build question.
 
 ## App Store screenshots
 
@@ -61,6 +67,8 @@ whenever the UI or the demo data changes visibly.
   screen (see Demo mode in [`architecture.md`](architecture.md)).
 
 ## After release
+
+The script above does the first two points; the commands are for doing them by hand.
 
 - **Tag** the exact commit the uploaded archive was built from (not a later docs commit) with an
   annotated tag `v<MARKETING_VERSION>`. The tag message **contains the changelog section** of that
