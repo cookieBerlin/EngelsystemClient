@@ -758,6 +758,19 @@ Closed record of the first TestFlight release (it used to be a roadmap item):
   does not run the stamping phase the way an archive does; the About image for the Watch was therefore taken from a plain
   Watch build.
 
+## TestFlight release of version 0.3.0 (2026-12-28)
+
+- Build 273 (the commit count of `21f528b`) was archived and uploaded from the Xcode Organizer; the iOS app, the Watch app and
+  the complication in the archive all carry 273 and that commit. Tag `v0.3.0` and a GitHub Release carry the changelog
+  section. No CloudKit schema deployment was needed: only a local cache model changed.
+- The checks before the release failed several times only because the Mac slept with its lid closed: a unit test ran for
+  16 minutes and hit the app's own sync timeout, the Watch UI test ran for about an hour. Keep the lid open for a test run.
+- A test build before the archive showed build number `2` in the Watch app. Cause: the stamping script ran before Xcode wrote
+  the `Info.plist` (see "Build number" in [`app-store.md`](app-store.md)). The upload was not affected; fixed on 2026-12-29.
+  This is probably also why the Watch build of the 0.2.0 screenshots reported `2`.
+- Git drops lines starting with `#` from a tag message, so the tag `v0.2.0` lost its "Added"/"Fixed" headings. Create the tag
+  with `--cleanup=verbatim` (see [`release.md`](release.md)).
+
 ## Instances did not sync in TestFlight: CloudKit schema missing in Production (2026-10-19)
 
 - Symptom: the first test of 0.2.0 on a Mac (iPhone app on Apple silicon) started fine, Settings showed iCloud as active, but
