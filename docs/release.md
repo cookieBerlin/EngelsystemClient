@@ -87,14 +87,22 @@ whenever the UI or the demo data changes visibly.
   shift, and glance at your next shift on Apple Watch. Please test: adding your instance's
   server with an API key, shift reminders, the Watch app and complication, and pull-to-refresh.
   No server? Tap 'Try Demo Mode' on the first screen."
-- **What to Test** (per build), version 0.2.0: "Please test: (1) the new shift detail page (tap a shift) and the Filter menu of
+- **What to Test** (per build), version 0.3.0: "Please test: (1) accounts without API access, the default for regular angels:
+  shifts and news should now appear, with shift reminders, the next shift on Apple Watch and news notifications; Locations lists
+  the places of your own shifts, and some areas show less detail (Settings > Instances > your instance > Features, and Test
+  Connection says when this is in use); (2) a wrong or replaced API key: the main page and Test Connection should say that the
+  server refuses it; (3) a shift's page shows the comment you wrote when you signed up; (4) news with headings, lists, tables and
+  line breaks; (5) Settings > Phone Numbers: Microsoft Teams as the calling app. The app also runs on Macs with Apple silicon.
+  Debug logging is on in the beta; please attach Settings > Diagnostics > Export Diagnostics to bug reports (nothing is sent
+  automatically). Demo Mode: 'Try Demo Mode' on the first screen."
+  *(0.2.0 was: "Please test: (1) the new shift detail page (tap a shift) and the Filter menu of
   Shifts and News; (2) several instances at once — colors, the colored bands and instance tags, display modes in
   Settings > Instances, 'Parallel Syncs' and the sync banner with Stop/Skip; (3) one page per instance (name, server, API key, Save/
   Discard) and its Features list — areas your server or account does not offer are hidden quietly; (4) tappable phone numbers
   (Settings > Phone Numbers); (5) the map inside a location (Settings > Privacy); (6) Apple Watch: Settings pages, the larger
   switch in Instances, and Diagnostics > Send Log to iPhone with the iPhone's Diagnostics > Logs received from Apple Watch.
   The app also runs on Macs with Apple silicon — feedback welcome. Debug logging is on in the beta; please attach Settings >
-  Diagnostics > Export Diagnostics to bug reports (nothing is sent automatically). Demo Mode: 'Try Demo Mode' on the first screen."
+  Diagnostics > Export Diagnostics to bug reports (nothing is sent automatically). Demo Mode: 'Try Demo Mode' on the first screen.")*
   *(0.1.0 was: "First TestFlight build: setup and Demo Mode, Shifts/News/Profile/Locations/Messages, reminders, Watch app and complication,
   Settings (including Export Diagnostics).")*
 - **Beta App Review notes**: "No account is needed. On the first screen tap 'Try Demo Mode' — it

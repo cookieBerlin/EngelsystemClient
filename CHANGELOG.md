@@ -6,6 +6,8 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
 ### Added
 - Shifts and news now also work for accounts that may not use the server's API, which is the default for regular angels: the app then
   reads Engelsystem's older exports. Shift reminders, the next shift on the Watch and news notifications work with them too, and Locations
@@ -130,6 +132,7 @@ First TestFlight build (version 0.1.0, build 2).
   30 days / 1 MB, and nothing is sent automatically.
 - Privacy Policy and Support pages published via GitHub Pages.
 
-[Unreleased]: https://github.com/cookieBerlin/EngelsystemClient/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/cookieBerlin/EngelsystemClient/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/cookieBerlin/EngelsystemClient/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/cookieBerlin/EngelsystemClient/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/cookieBerlin/EngelsystemClient/releases/tag/v0.1.0
