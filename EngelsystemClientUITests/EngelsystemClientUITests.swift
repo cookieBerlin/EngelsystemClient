@@ -29,7 +29,11 @@ final class EngelsystemClientUITests: XCTestCase {
     /// Debug-only `-reset-instances` deletes saved instances; the UserDefaults argument overrides the remembered
     /// last-selected section with an unrecognized value so the app lands on the main list, whatever an earlier
     /// test opened last.
-    private static let freshStartArguments = ["-reset-instances", "-mainViewLastSelectedSection", "none"]
+    /// Also keeps the notification prompt away. The tests used to flush it with a tap on the navigation bar, but while the
+    /// sync banner covers the middle of the bar XCUITest taps its free part instead: the back button.
+    private static let freshStartArguments = [
+        "-reset-instances", "-mainViewLastSelectedSection", "none", "-skipNotificationPrompt", "YES",
+    ]
 
     @MainActor
     func testExample() throws {
@@ -282,13 +286,6 @@ final class EngelsystemClientUITests: XCTestCase {
     @MainActor
     func testNewMessagePickerExportDiagnosticsAndDebugLogOpen() throws {
         let app = XCUIApplication()
-        addUIInterruptionMonitor(withDescription: "Notification permission") { alert in
-            for label in ["Allow", "Erlauben", "Don't Allow", "Nicht erlauben"] where alert.buttons[label].exists {
-                alert.buttons[label].tap()
-                return true
-            }
-            return false
-        }
         app.launchArguments += Self.freshStartArguments
         app.launch()
 
@@ -316,7 +313,6 @@ final class EngelsystemClientUITests: XCTestCase {
         XCTAssertTrue(settingsButton.waitForExistence(timeout: 5))
         settingsButton.tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
-        app.navigationBars.firstMatch.tap() // flushes the interruption monitor if needed
         openSettingsPage("Diagnostics", in: app)
 
         let exportButton = app.buttons["Export Diagnostics"]
@@ -336,30 +332,6 @@ final class EngelsystemClientUITests: XCTestCase {
     func testAddInstanceButtonAppearsAndNavigatesWhenNoActiveInstance() throws {
         let app = XCUIApplication()
 
-        // A fresh simulator (this test expects `xcrun simctl erase` beforehand, same
-        // as `testDemoModeNavigationFlow`) shows the real system notification
-        // permission alert the first time Shifts syncs — asynchronously, so it can
-        // appear at any point afterward, not necessarily right when the sync call
-        // itself returns. This test reaches the "Demo Active" toggle much sooner
-        // after that first sync than `testDemoModeNavigationFlow` does (fewer
-        // intermediate screens), which turned out to make it much more likely to
-        // land squarely on that alert's timing window and swallow the toggle tap —
-        // confirmed hands-on (the toggle's value silently failed to flip after
-        // `.tap()`). Same fix as documented for the Watch UI tests: a monitor plus a
-        // no-op tap afterward, since interruption monitors only fire on a subsequent
-        // interaction, not proactively. Locale-dependent label, matching both.
-        addUIInterruptionMonitor(withDescription: "Notification permission") { alert in
-            for label in ["Allow", "Erlauben"] where alert.buttons[label].exists {
-                alert.buttons[label].tap()
-                return true
-            }
-            for label in ["Don't Allow", "Nicht erlauben"] where alert.buttons[label].exists {
-                alert.buttons[label].tap()
-                return true
-            }
-            return false
-        }
-
         app.launchArguments += Self.freshStartArguments
         app.launch()
 
@@ -368,14 +340,12 @@ final class EngelsystemClientUITests: XCTestCase {
         waitUntilHittable(demoButton, in: app)
         demoButton.tap()
         openShifts(app)
-        app.navigationBars.firstMatch.tap() // flushes the interruption monitor if the alert has appeared by now
 
         goBack(app)
         let settingsButton = app.buttons["Settings"]
         XCTAssertTrue(settingsButton.waitForExistence(timeout: 5))
         settingsButton.tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
-        app.navigationBars.firstMatch.tap()
         openSettingsPage("Instances", in: app)
 
         // The per-device "Parallel Syncs" stepper: Unlimited -> 1 at a time -> back to Unlimited.
@@ -393,7 +363,6 @@ final class EngelsystemClientUITests: XCTestCase {
         XCTAssertTrue(activeToggle.waitForExistence(timeout: 5))
         XCTAssertEqual(activeToggle.value as? String, "1")
         activeToggle.tap()
-        app.navigationBars.firstMatch.tap()
         XCTAssertEqual(activeToggle.value as? String, "0")
 
         goBack(app) // Settings hub
@@ -430,18 +399,6 @@ final class EngelsystemClientUITests: XCTestCase {
     @MainActor
     func testReadMoreDoesNotAlsoOpenComments() throws {
         let app = XCUIApplication()
-        addUIInterruptionMonitor(withDescription: "Notification permission") { alert in
-            for label in ["Allow", "Erlauben"] where alert.buttons[label].exists {
-                alert.buttons[label].tap()
-                return true
-            }
-            for label in ["Don't Allow", "Nicht erlauben"] where alert.buttons[label].exists {
-                alert.buttons[label].tap()
-                return true
-            }
-            return false
-        }
-
         app.launchArguments += Self.freshStartArguments
         app.launch()
 
@@ -450,7 +407,6 @@ final class EngelsystemClientUITests: XCTestCase {
         waitUntilHittable(demoButton, in: app)
         demoButton.tap()
         openShifts(app)
-        app.navigationBars.firstMatch.tap() // flushes the interruption monitor if needed
 
         goBack(app)
         let newsRow = app.staticTexts["News"]

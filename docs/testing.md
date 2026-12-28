@@ -85,6 +85,10 @@ also stated in [`CLAUDE.md`](../CLAUDE.md).
   `xcodebuild test` invocation without erasing the simulator in between. The paragraph below describes the old failure
   mode; new UI tests that need a fresh start must pass the argument too. The Watch's `testDemoModeShowsNextShift` passes
   it since 2026-12-28; before that it failed on every simulator that still had the demo instance of an earlier run.
+- **Never tap `navigationBars.firstMatch` as a "neutral" tap** (2026-12-28): while the sync banner covers the middle of the
+  bar, XCUITest picks a free spot, which is the back button, and the app leaves the page. It looked like an app bug (the
+  page closes just as "Messages" appears in the sidebar) and depended on the simulator's speed. The iOS UI tests pass
+  `-skipNotificationPrompt YES` instead, so there is no notification prompt to flush.
 - **`testDemoModeNavigationFlow` (and any test that assumes a fresh
   "no instance configured yet" first launch) fails at its very first
   assertion — `"Try Demo Mode"` button not found — if the target
