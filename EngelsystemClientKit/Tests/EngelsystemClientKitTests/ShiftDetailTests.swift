@@ -55,6 +55,13 @@ struct ShiftDetailTests {
         #expect(ShiftDetail(shift: shift(end: 1800), ownUserID: nil).durationText == "30 min")
     }
 
+    @Test func theOwnCommentComesFromTheTeamWhenTheServerSendsIt() {
+        let entry = ShiftEntry(id: 1, user: own, userComment: "Coming later")
+        let team = [type("Info Desk Angel", needs: 1, [entry])]
+        #expect(ShiftDetail(shift: shift(team: team), ownUserID: 1, now: now).ownComment == "Coming later")
+        #expect(ShiftDetail(shift: shift(team: team), ownUserID: 2, now: now).ownComment == nil)
+    }
+
     @Test func onlyWebLinksAndFutureSignupAreShown() {
         let detail = ShiftDetail(
             shift: shift(talk: "https://talk.test/1", signupFrom: now.addingTimeInterval(60)), ownUserID: nil, now: now)

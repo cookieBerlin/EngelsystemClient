@@ -172,6 +172,17 @@ public final class ServerCapabilities {
         }
     }
 
+    /// The account is known to be refused for shifts and for news, through the API and through the exports: the app
+    /// would stay empty without a word, so the main page says why (ADR 0016).
+    public func isLockedOut(_ instanceID: UUID) -> Bool {
+        [ServerFeature.shifts, .news].allSatisfy { status($0, for: instanceID).state == .notAllowed }
+    }
+
+    /// The main page's hint for a locked-out instance.
+    public nonisolated static func lockedOutText(instanceName: String) -> String {
+        "\(instanceName): the server refuses shifts and news. Check the API key in Settings; if it is right, the account needs API access."
+    }
+
     /// Records what "Test Connection" found out about the exports; a list that did not need one is left alone.
     public func recordExportUse(_ use: ExportUse, for instanceID: UUID) {
         if use.shifts {

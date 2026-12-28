@@ -234,6 +234,15 @@ struct MainView: View {
                         Button("Add Instance") { goToSettings() }
                     }
                 } else {
+                    let lockedOut = activeInstances.filter { ServerCapabilities.shared.isLockedOut($0.id) }
+                    if !lockedOut.isEmpty {
+                        SwiftUI.Section {
+                            ForEach(lockedOut) { instance in
+                                Label(ServerCapabilities.lockedOutText(instanceName: instance.name), systemImage: "lock.circle")
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
                     ForEach(Section.groupedForSidebar(visibleSidebarSections)) { content in
                         SwiftUI.Section(content.group.title) {
                             ForEach(content.sections) { section in

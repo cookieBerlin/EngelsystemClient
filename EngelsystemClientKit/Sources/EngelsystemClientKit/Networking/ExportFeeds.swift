@@ -5,10 +5,13 @@ import Foundation
 public struct FetchedList<Item: Sendable>: Sendable {
     public let items: [Item]
     public let isLimited: Bool
+    /// Exported shifts only: the account's own sign-up comment by shift id. The API's `Shift` has no place for it.
+    public let ownComments: [Int: String]
 
-    public init(items: [Item], isLimited: Bool) {
+    public init(items: [Item], isLimited: Bool, ownComments: [Int: String] = [:]) {
         self.items = items
         self.isLimited = isLimited
+        self.ownComments = ownComments
     }
 
     /// The state to record for the function this list belongs to.
@@ -19,9 +22,16 @@ public struct FetchedList<Item: Sendable>: Sendable {
 public struct ExportUse: Equatable, Sendable {
     public let shifts: Bool
     public let news: Bool
+    /// Shifts and news were refused by the API and by the exports. Engelsystem answers 403 for a wrong key just like
+    /// for a missing privilege, so the key is the first thing to check.
+    public var isRefused = false
 
     /// The line shown after a successful test; nil when no export was needed.
     public var notice: String? {
+        if isRefused {
+            return "The server answers but refuses shifts and news. Please check the API key: it may be wrong or replaced by a "
+                + "newer one. If it is right, this account needs API access."
+        }
         let lists: String
         switch (shifts, news) {
         case (true, true): lists = "Shifts and news"
@@ -46,6 +56,8 @@ struct ExportedShift: Decodable {
     let talkURL: String
     let locationID: Int
     let locationName: String
+    let mapURL: String
+    let comment: String
     let startDate: Date
     let endDate: Date
 
@@ -60,6 +72,8 @@ struct ExportedShift: Decodable {
         case talkURL = "URL"
         case locationID = "RID"
         case locationName = "Name"
+        case mapURL = "map_url"
+        case comment = "Comment"
         case startDate = "start_date"
         case endDate = "end_date"
     }
@@ -74,9 +88,16 @@ struct ExportedShift: Decodable {
             scheduleGuid: nil, createdAt: nil, updatedAt: nil, neededAngelTypes: [], url: link)
     }
 
-    static func shifts(from data: Data) throws -> [Shift] {
+    /// The shift's location as far as the export tells: no description and no phone number.
+    func location(serverRoot: String) -> Location {
+        Location(
+            id: locationID, name: locationName, description: "", mapUrl: mapURL.isEmpty ? nil : mapURL,
+            contact: ContactDect(), url: "\(serverRoot)/locations?action=view&location_id=\(locationID)")
+    }
+
+    static func list(from data: Data) throws -> [ExportedShift] {
         do {
-            return try CodableHelper.jsonDecoder.decode([ExportedShift].self, from: data).map(\.shift)
+            return try CodableHelper.jsonDecoder.decode([ExportedShift].self, from: data)
         } catch let error as DecodingError {
             throw APIError.decoding(APIError.describe(error))
         }

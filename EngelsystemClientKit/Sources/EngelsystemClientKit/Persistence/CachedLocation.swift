@@ -59,11 +59,14 @@ public extension CachedLocation {
 
     /// Updates all fields from a freshly fetched `Location` DTO (used by
     /// `LocationSyncService` when a cached row already exists for this location).
-    func apply(_ location: Location) {
+    /// `keepingDetails`: the DTO comes from the shift export, which knows no description and no phone number.
+    func apply(_ location: Location, keepingDetails: Bool = false) {
         name = location.name
-        locationDescription = location.description
         mapUrl = location.mapUrl
-        contactDect = location.contact.dect
+        if !keepingDetails {
+            locationDescription = location.description
+            contactDect = location.contact.dect
+        }
         url = location.url
         updateCacheTimestamp()
     }

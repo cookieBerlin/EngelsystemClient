@@ -23,6 +23,8 @@ the same key in the `x-api-key` header.
   Watch and notifications work unchanged and nothing is duplicated when an account gets API access later.
 - From the shift export only the keys that upstream documents as stable are read.
 - News are requested twice (`meetings=0` and `meetings=1`), because the feed marks a meeting only by a translated title prefix.
+- The shift export also supplies the own sign-up comment and, when the locations list is refused, the locations of the own shifts.
+- Exception to ADR 0015's silent hiding: when neither shifts nor news can be read in any way, the main page says so.
 - A new state `FeatureState.limited` tells the user in the Features list that less detail is available.
 
 ## Consequences
@@ -30,7 +32,7 @@ the same key in the `x-api-key` header.
 - Regular angels see their shifts (with location, shift type and descriptions) and get reminders and news without any change
   on the server.
 - Not available this way: the team and the angel type of a shift, the sign-out deadline, pinned/highlighted news and comments,
-  the profile, work logs, the locations list and messages. The feed holds only the latest posts (server setting, 10 by default,
+  the profile, work logs, locations without an own shift, descriptions of locations and messages. The feed holds only the latest posts (server setting, 10 by default,
   for news and for meetings).
 - Two hand-written parsers exist next to the generated DTOs (ADR 0003), because the exports are not part of `openapi.yml`.
 - An account without `api` costs one refused request more per list and sync.

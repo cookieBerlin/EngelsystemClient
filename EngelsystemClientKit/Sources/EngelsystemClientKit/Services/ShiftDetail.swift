@@ -55,6 +55,8 @@ public struct ShiftDetail: Equatable {
     public let signupAvailableFrom: Date?
     public let team: [TeamGroup]
     public let signOut: SignOut?
+    /// What the account wrote when it signed up.
+    public let ownComment: String?
     /// The own entry is signed up for this shift.
     public let isOwnShift: Bool
 
@@ -102,6 +104,7 @@ public struct ShiftDetail: Equatable {
 
         let own = ownUserID.flatMap { shift.ownEntry(userID: $0) }
         isOwnShift = own != nil
+        ownComment = Self.nonEmpty(shift.ownComment) ?? Self.nonEmpty(own?.entry.userComment)
         if let own {
             let known = shift.signOutUntil
             let deadline = known ?? shift.startsAt.addingTimeInterval(-Self.assumedSignOutLeadTime)

@@ -423,6 +423,11 @@ exists without reading the whole diff history.
   recorded as `.limited` ("Available with less detail"), the shift team and the sign-out deadline as not allowed. Works for every
   sync path including the Watch, because it sits below `ShiftSyncService`/`NewsSyncService`.
   "Test Connection" (setup and instance page, iPhone and Watch) shows "Fallback in use: …" (`APIClient.connectionSummary`, `ExportUse`).
+  The same export supplies the own sign-up comment (`CachedShift.ownComment`) and, when `/locations` answers 403, the locations of the own
+  shifts (`fetchShiftLocations`; name and map link only, known details are kept).
+- **Locked-out hint** (2026-12-28, ADR 0016): when shifts and news are both refused, API and exports alike, the main page names the instance
+  and asks to check the API key (`ServerCapabilities.isLockedOut`); "Test Connection" does the same (`ExportUse.isRefused`). Engelsystem
+  answers a wrong or replaced key with 403, not 401, so the app cannot tell it from a missing privilege.
 - **One editable instance page** (2026-10-16): the page of an instance (Settings › Instances › [instance]; same on the Watch) is the
   only place to edit it — name, server URL and API key are fields on the page (the key blank means "keep the saved key"),
   followed by Test Connection (optional), status and color, Features, Last Synced and Remove Instance. The former "Edit Instance"

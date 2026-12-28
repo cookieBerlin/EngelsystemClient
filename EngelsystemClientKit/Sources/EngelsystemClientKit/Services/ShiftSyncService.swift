@@ -36,6 +36,7 @@ public struct ShiftSyncService {
             capabilities.recordShiftFields(of: fetched.items, for: instance.id)
         }
         var result = try upsert(fetched.items, instanceID: instance.id, in: modelContext)
+        for shift in result.shifts { shift.ownComment = fetched.ownComments[shift.serverID] }
         result.featureState = fetched.featureState
         return result
     }

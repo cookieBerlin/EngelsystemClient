@@ -309,9 +309,10 @@ simply hides what is missing:
 
 **Shifts and news without API access.** If your account may not use the server's API (the normal case for regular angels today), the app
 reads two older exports of the server instead, with the same API key. You see your shifts with times, location, shift type and
-descriptions, get reminders, and see the latest news (by default 10 news and 10 meetings). The team of a shift, pinned news,
-Locations and Profile still need API access. The default group “Angel” may use the exports (privileges `shifts_json_export` and
+descriptions and your own comment, get reminders, see the latest news (by default 10 news and 10 meetings), and **Locations** lists the
+places of your own shifts with their map. The team of a shift, pinned news and the Profile still need API access. The default group “Angel” may use the exports (privileges `shifts_json_export` and
 `atom`). The app chooses by itself at every sync; **Test Connection** tells you when this fallback is in use.
+If it says that the server refuses shifts and news, check the API key first: Engelsystem answers a wrong or replaced key the same way.
 
 **Which privileges does my account need?** With the new access concept an account without the `api` privilege can read what
 the website shows it: `news` for News, `locations.view` for Locations, `user_shifts` for shift types and shifts,

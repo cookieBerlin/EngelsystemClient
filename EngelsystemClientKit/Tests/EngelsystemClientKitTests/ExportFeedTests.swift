@@ -5,13 +5,13 @@ import Testing
 
 /// Bodies in the shape of upstream's `FeedController::shifts` and `api/atom.twig`.
 private enum ExportBodies {
-    static func shifts(title: String = "Badge check", talkURL: String = "") -> Data {
+    static func shifts(title: String = "Badge check", talkURL: String = "", comment: String = "", mapURL: String = "") -> Data {
         Data("""
         [{"id":900,"shift_id":12,"angel_type_id":3,"user_comment":"","freeloaded_by":null,"shift":{"id":12},
         "name":"Entrance","title":"\(title)","description":"Bring *water*",
-        "link":"https://stub.test/shifts?action=view&shift_id=12","Comment":"","SID":12,"shifttype_id":4,
+        "link":"https://stub.test/shifts?action=view&shift_id=12","Comment":"\(comment)","SID":12,"shifttype_id":4,
         "shifttype_name":"Entrance","shifttype_description":"Check the badges","URL":"\(talkURL)","RID":7,"Name":"Hall 1",
-        "map_url":"","start":1798790400,"start_date":"2027-01-01T09:00:00+01:00","end":1798797600,
+        "map_url":"\(mapURL)","start":1798790400,"start_date":"2027-01-01T09:00:00+01:00","end":1798797600,
         "end_date":"2027-01-01T11:00:00+01:00","timezone":"+01:00","event_timezone":"Europe/Berlin"}]
         """.utf8)
     }
@@ -203,13 +203,89 @@ extension StubbedNetworkTests {
             #expect(state(.newsComments) == .available)
         }
 
+        @Test func theOwnCommentIsKeptAndShownUntilTheAPITakesOver() async throws {
+            let schema = Schema([Instance.self, CachedShift.self])
+            let context = ModelContext(try ModelContainer(
+                for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)]))
+            let instance = Instance(name: "Stub", baseURL: "https://stub.test", apiKeyKeychainRef: "ref")
+            let service = ShiftSyncService(
+                capabilities: ServerCapabilities(defaults: UserDefaults(suiteName: "Export-\(UUID().uuidString)")!))
+            StubURLProtocol.route(shiftsKey, status: 403)
+            StubURLProtocol.route("GET /shifts-json-export", body: ExportBodies.shifts(comment: "I am late"))
+            let shift = try #require(
+                try await service.sync(instance: instance, credential: credential, in: context).shifts.first)
+            #expect(ShiftDetail(shift: shift, ownUserID: nil).ownComment == "I am late")
+
+            StubURLProtocol.route("GET /shifts-json-export", body: ExportBodies.shifts())
+            _ = try await service.sync(instance: instance, credential: credential, in: context)
+            #expect(ShiftDetail(shift: shift, ownUserID: nil).ownComment == nil)
+        }
+
+        @Test func theLocationsOfTheOwnShiftsReplaceARefusedList() async throws {
+            let schema = Schema([Instance.self, CachedLocation.self])
+            let context = ModelContext(try ModelContainer(
+                for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)]))
+            let instance = Instance(name: "Stub", baseURL: "https://stub.test", apiKeyKeychainRef: "ref")
+            let capabilities = ServerCapabilities(defaults: UserDefaults(suiteName: "Export-\(UUID().uuidString)")!)
+            let service = LocationSyncService(capabilities: capabilities)
+            let locationsKey = "GET /api/v0-beta/locations"
+
+            StubURLProtocol.route(locationsKey, status: 403)
+            StubURLProtocol.route("GET /shifts-json-export", body: ExportBodies.shifts(mapURL: "https://map.test/h1"))
+            let first = try await service.sync(instance: instance, credential: credential, in: context)
+            #expect(first.map(\.name) == ["Hall 1"])
+            #expect(first.first?.mapUrl == "https://map.test/h1")
+            #expect(first.first?.url == "https://stub.test/locations?action=view&location_id=7")
+            #expect(capabilities.status(.locationsList, for: instance.id).state == .limited)
+
+            // Details the API delivered earlier survive the export, which does not know them.
+            try StubURLProtocol.route(locationsKey, data: [Location(
+                id: 7, name: "Hall", description: "Left door", contact: ContactDect(dect: "1234"), url: "https://stub.test/l")])
+            _ = try await service.sync(instance: instance, credential: credential, in: context)
+            StubURLProtocol.route(locationsKey, status: 403)
+            StubURLProtocol.route("GET /shifts-json-export", body: ExportBodies.shifts())
+            let again = try await service.sync(instance: instance, credential: credential, in: context)
+            #expect(again.first?.name == "Hall 1")
+            #expect(again.first?.locationDescription == "Left door")
+            #expect(again.first?.contactDect == "1234")
+            #expect(again.first?.mapUrl == nil)
+
+            // Without shifts there is nothing to show: the area is hidden as before.
+            StubURLProtocol.route("GET /shifts-json-export", body: Data("[]".utf8))
+            #expect(try await service.sync(instance: instance, credential: credential, in: context).isEmpty)
+            #expect(capabilities.status(.locationsList, for: instance.id).state == .notAllowed)
+        }
+
+        @Test func sharedLocationsAreListedOnce() async throws {
+            let one = String(decoding: ExportBodies.shifts(), as: UTF8.self).dropFirst().dropLast()
+            StubURLProtocol.route("GET /shifts-json-export", body: Data("[\(one),\(one)]".utf8))
+            #expect(try await client.fetchShiftLocations(credential).map(\.id) == [7])
+        }
+
+        @Test func onlyAnAccountThatReadsNeitherShiftsNorNewsIsLockedOut() {
+            let capabilities = ServerCapabilities(defaults: UserDefaults(suiteName: "Export-\(UUID().uuidString)")!)
+            let id = UUID()
+            #expect(!capabilities.isLockedOut(id))
+            capabilities.record(.shifts, afterFailure: .forbidden, for: id)
+            #expect(!capabilities.isLockedOut(id))
+            capabilities.record(.news, afterFailure: .forbidden, for: id)
+            #expect(capabilities.isLockedOut(id))
+            capabilities.record(.news, state: .limited, evidence: .probe, for: id)
+            #expect(!capabilities.isLockedOut(id))
+            #expect(ServerCapabilities.lockedOutText(instanceName: "40C3").hasPrefix("40C3: the server refuses shifts and news"))
+        }
+
         @Test func theConnectionSummaryTellsThatTheFallbackIsUsed() async throws {
             let api = "GET /api/v0-beta/users/self"
             StubURLProtocol.route(api, status: 403)
             StubURLProtocol.route(shiftsKey, status: 403)
             StubURLProtocol.route(newsKey, status: 403)
-            // Neither the API nor an export: nothing is claimed.
+            // Neither the API nor an export: most likely a wrong key, which this server also answers with 403.
+            #expect(await client.connectionSummary(credential)?.contains("check the API key") == true)
+            // A broken server is not a refusal.
+            StubURLProtocol.route(newsKey, status: 500)
             #expect(await client.connectionSummary(credential) == nil)
+            StubURLProtocol.route(newsKey, status: 403)
 
             StubURLProtocol.route("GET /shifts-json-export", body: ExportBodies.shifts())
             #expect(await client.connectionSummary(credential)?.contains("Shifts from the server's export") == true)

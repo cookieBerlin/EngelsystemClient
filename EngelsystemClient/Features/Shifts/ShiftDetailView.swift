@@ -29,6 +29,9 @@ struct ShiftDetailView: View {
             if detail.talkURL != nil || !detail.tags.isEmpty || detail.signupAvailableFrom != nil {
                 extrasSection(detail)
             }
+            if let comment = detail.ownComment {
+                Section("Your comment") { Text(comment) }
+            }
             if !detail.team.isEmpty {
                 ForEach(detail.team, id: \.angelTypeName) { group in
                     teamSection(group)

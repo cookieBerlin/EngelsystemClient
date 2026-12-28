@@ -40,6 +40,8 @@ public final class CachedShift {
     public var tags: [String] = []
     public var talkURL: String?
     public var nightShift: Bool?
+    /// The account's own sign-up comment, only from the shift export (ADR 0016); with the API it is part of the team.
+    public var ownComment: String?
     /// JSON of the shift's `needed_angel_types` (the team, with entries): one encoded field, no new model.
     public var teamData: Data?
 

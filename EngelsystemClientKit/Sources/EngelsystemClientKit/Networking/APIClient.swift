@@ -380,7 +380,7 @@ public final class APIClient {
             return .available
         } catch {
             let state = Self.messagesState(afterProbeError: error)
-            DebugLog.log("API GET /messages (capability probe) → \(state.rawValue) (\(error))")
+            DebugLog.log("API GET /messages (capability probe) → \(state.rawValue) (\(APIError(error)))")
             return state
         }
     }
@@ -424,9 +424,26 @@ public final class APIClient {
     /// The own shifts from the API or, when the account may not use it (403), from
     /// `/shifts-json-export`, which has its own privilege that every angel holds by default.
     public func fetchShiftsOrExport(_ credential: EventCredential) async throws -> FetchedList<Shift> {
-        try await withExportFallback({ try await self.fetchShifts(credential) }, export: {
-            try ExportedShift.shifts(from: try await self.fetchExport("/shifts-json-export", credential))
+        var comments: [Int: String] = [:]
+        let fetched = try await withExportFallback({ try await self.fetchShifts(credential) }, export: {
+            let exported = try await self.fetchExportedShifts(credential)
+            for shift in exported where !shift.comment.isEmpty { comments[shift.shiftID] = shift.comment }
+            return exported.map(\.shift)
         })
+        return FetchedList(items: fetched.items, isLimited: fetched.isLimited, ownComments: comments)
+    }
+
+    /// The locations of the own shifts, each once, for an account that may not read the locations list.
+    func fetchShiftLocations(_ credential: EventCredential) async throws -> [Location] {
+        let root = Self.serverRoot(of: credential)
+        var seen: Set<Int> = []
+        return try await fetchExportedShifts(credential)
+            .filter { seen.insert($0.locationID).inserted }
+            .map { $0.location(serverRoot: root) }
+    }
+
+    private func fetchExportedShifts(_ credential: EventCredential) async throws -> [ExportedShift] {
+        try ExportedShift.list(from: try await fetchExport("/shifts-json-export", credential))
     }
 
     /// The news from the API or, when the account may not use it (403), from the `/atom` feed. Meetings
@@ -441,12 +458,21 @@ public final class APIClient {
         })
     }
 
-    /// Finds out for "Test Connection" which lists come from an export. A list that cannot be read at all
-    /// counts as "no export": the test itself only judges the connection.
+    /// Finds out for "Test Connection" which lists come from an export and whether everything is refused.
     public func exportUse(_ credential: EventCredential) async -> ExportUse {
-        let shifts = try? await fetchShiftsOrExport(credential)
-        let news = try? await fetchNewsOrFeed(credential)
-        return ExportUse(shifts: shifts?.isLimited == true, news: news?.isLimited == true)
+        /// nil: refused; otherwise whether the export was used (a real failure counts as "no").
+        func usesExport<T>(_ fetch: () async throws -> FetchedList<T>) async -> Bool? {
+            do {
+                return try await fetch().isLimited
+            } catch APIError.forbidden {
+                return nil
+            } catch {
+                return false
+            }
+        }
+        let shifts = await usesExport { try await self.fetchShiftsOrExport(credential) }
+        let news = await usesExport { try await self.fetchNewsOrFeed(credential) }
+        return ExportUse(shifts: shifts == true, news: news == true, isRefused: shifts == nil && news == nil)
     }
 
     /// The line under a successful "Test Connection": the features summary when the server tells the
@@ -472,9 +498,13 @@ public final class APIClient {
         }
     }
 
+    private static func serverRoot(of credential: EventCredential) -> String {
+        credential.baseURL.replacingOccurrences(of: Instance.apiPath, with: "", options: [.anchored, .backwards])
+    }
+
     /// The exports live next to the API at the server's root and accept the same key header.
     private func fetchExport(_ path: String, _ credential: EventCredential) async throws -> Data {
-        let root = credential.baseURL.replacingOccurrences(of: Instance.apiPath, with: "", options: [.anchored, .backwards])
+        let root = Self.serverRoot(of: credential)
         return try await withCredential("GET \(path)", credential) {
             let builder: RequestBuilder<Data>.Type = EngelsystemAPIAPI.requestBuilderFactory.getBuilder()
             let response = try await builder.init(

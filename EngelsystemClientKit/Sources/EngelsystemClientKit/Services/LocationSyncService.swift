@@ -23,6 +23,11 @@ public struct LocationSyncService {
             // COMPAT(#1711): without that PR only the `api` group may read locations (403); a server
             // without the route answers 404 — not an error for the app, the Locations area is simply
             // hidden for this instance.
+            // Before that, the locations of the own shifts are tried (ADR 0016).
+            if error == .forbidden, let known = try? await apiClient.fetchShiftLocations(credential), !known.isEmpty {
+                capabilities.record(.locationsList, state: .limited, evidence: .probe, for: instance.id)
+                return try upsert(known, instanceID: instance.id, in: modelContext, isLimited: true)
+            }
             capabilities.record(.locationsList, afterFailure: error, for: instance.id)
             return []
         }
@@ -30,7 +35,10 @@ public struct LocationSyncService {
         return try upsert(locations, instanceID: instance.id, in: modelContext)
     }
 
-    private func upsert(_ locations: [Location], instanceID: UUID, in modelContext: ModelContext) throws -> [CachedLocation] {
+    /// `isLimited`: the locations come from the shift export, so a known description or phone number is kept.
+    private func upsert(
+        _ locations: [Location], instanceID: UUID, in modelContext: ModelContext, isLimited: Bool = false
+    ) throws -> [CachedLocation] {
         var result: [CachedLocation] = []
         for location in locations {
             let uid = CachedLocation.uid(instanceID: instanceID, serverID: location.id)
@@ -38,7 +46,7 @@ public struct LocationSyncService {
             descriptor.fetchLimit = 1
 
             if let existing = try modelContext.fetch(descriptor).first {
-                existing.apply(location)
+                existing.apply(location, keepingDetails: isLimited)
                 result.append(existing)
             } else {
                 let cached = CachedLocation(location: location, instanceID: instanceID)
