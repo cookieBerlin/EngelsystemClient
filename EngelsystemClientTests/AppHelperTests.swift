@@ -81,6 +81,31 @@ struct BackgroundSyncSchedulerTests {
 }
 
 struct NewsMarkdownRendererExtraTests {
+    @Test func consecutiveHeadersAreSeparated() {
+        let result = NewsMarkdownRenderer.render("## Deutsch\n#### Engel Meeting\nText")
+        #expect(String(result.characters) == "Deutsch\n\nEngel Meeting\n\nText")
+    }
+
+    @Test func singleLineBreaksAreKept() {
+        let result = NewsMarkdownRenderer.render("Dates:\nDay 1 @ **11:30**\nDay 2 @ 09:00")
+        #expect(String(result.characters) == "Dates:\nDay 1 @ 11:30\nDay 2 @ 09:00")
+    }
+
+    @Test func aSecondParagraphInAListItemGetsNoSecondBullet() {
+        let result = NewsMarkdownRenderer.render("- First\n\n  More\n- Second")
+        #expect(String(result.characters) == "\u{2022} First\n  More\n\u{2022} Second")
+    }
+
+    @Test func tableRowsGetOneLineEach() {
+        let result = NewsMarkdownRenderer.render("Intro\n\n| Day | Room |\n|---|---|\n| 1 | A |\n\nEnd")
+        #expect(String(result.characters) == "Intro\n\nDay | Room\n1 | A\n\nEnd")
+    }
+
+    @Test func bareURLsBecomeLinks() {
+        let result = NewsMarkdownRenderer.render("See https://example.org/a for more")
+        #expect(result.runs.contains { $0.link?.absoluteString == "https://example.org/a" })
+    }
+
     @Test func headersAreRenderedBoldAndLarger() {
         let result = NewsMarkdownRenderer.render("# Title\n\nBody")
         #expect(String(result.characters).hasPrefix("Title"))

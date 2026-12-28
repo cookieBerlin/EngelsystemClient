@@ -17,6 +17,10 @@ versioning: [Semantic Versioning](https://semver.org/).
 - Settings › Phone Numbers: **Microsoft Teams** can be chosen as the app that opens phone numbers (useful on a Mac where Teams
   handles `tel:` links anyway, or to call through Teams on the iPhone).
 
+### Fixed
+- News: two headings in a row no longer run together, single line breaks (for example one date per line) are kept, table rows get one line
+  each, and a second paragraph in a list item no longer gets its own bullet.
+
 ## [0.2.0] - 2026-10-17
 
 ### Added

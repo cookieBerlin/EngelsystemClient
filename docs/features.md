@@ -578,7 +578,14 @@ exists without reading the whole diff history.
   identity match the previous run's" — any list context now stays
   tightly attached regardless of depth changes; only actually leaving
   list context (a plain paragraph/header/block quote) gets the wider
-  break. `NewsRow`'s `attributed(_:)` now calls
+  break. **Checked against the 38 real 40C3 posts (2026-12-28)**: a new
+  block is detected by its innermost component, not only by `.paragraph`,
+  so two headers in a row no longer run together; a second paragraph in a
+  list item is indented without a new bullet; table rows get one line
+  each, with cells separated by `|`. Single line breaks are kept on
+  purpose, although the website joins such lines: most posts use them for
+  one date or link per line. The cost is an uneven right edge in the few
+  posts that were wrapped by hand. `NewsRow`'s `attributed(_:)` now calls
   `NewsMarkdownRenderer.render(_:)` (used for both the preview and the
   expanded `[more]` text) instead of a bare
   `AttributedString(markdown:)` call. ~~`CachedNews.sanitizedText(from:)` strips the
