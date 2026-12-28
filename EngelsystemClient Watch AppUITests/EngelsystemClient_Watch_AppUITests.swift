@@ -63,6 +63,8 @@ final class EngelsystemClient_Watch_AppUITests: XCTestCase {
             return false
         }
 
+        // Debug-only: removes instances left by an earlier run, so the app starts at Settings (see docs/testing.md).
+        app.launchArguments += ["-reset-instances"]
         app.launch()
 
         // ContentView now goes straight to Settings when no instance is configured yet

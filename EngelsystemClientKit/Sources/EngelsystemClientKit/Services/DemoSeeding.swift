@@ -25,7 +25,9 @@ public enum DemoSeeding {
     @discardableResult
     public static func resetIfRequested(arguments: [String], in modelContext: ModelContext) -> Bool {
         guard shouldReset(arguments: arguments) else { return false }
-        try? modelContext.delete(model: Instance.self)
+        // One by one: the batch `delete(model:)` does not reach a `@Query` that is already on screen, so the Watch
+        // app kept showing the deleted instance until the next launch.
+        try? modelContext.fetch(FetchDescriptor<Instance>()).forEach { modelContext.delete($0) }
         try? modelContext.save()
         return true
     }

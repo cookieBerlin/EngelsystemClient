@@ -83,7 +83,8 @@ also stated in [`CLAUDE.md`](../CLAUDE.md).
   launch passes the Debug-only launch argument `-reset-instances` (`DemoSeeding.resetIfRequested`, a no-op in Release),
   which deletes all saved instances on launch (plus `-mainViewLastSelectedSection none` to forget the last-opened section) — so the whole `EngelsystemClientUITests` class can run in one
   `xcodebuild test` invocation without erasing the simulator in between. The paragraph below describes the old failure
-  mode; new UI tests that need a fresh start must pass the argument too.
+  mode; new UI tests that need a fresh start must pass the argument too. The Watch's `testDemoModeShowsNextShift` passes
+  it since 2026-12-28; before that it failed on every simulator that still had the demo instance of an earlier run.
 - **`testDemoModeNavigationFlow` (and any test that assumes a fresh
   "no instance configured yet" first launch) fails at its very first
   assertion — `"Try Demo Mode"` button not found — if the target
